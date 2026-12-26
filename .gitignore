@@ -1,5 +1,6 @@
 node_modules
 .wrangler
+.edgeone/
 .DS_Store
 .trae/
 .playwright-cli/

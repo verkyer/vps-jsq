@@ -1,4 +1,5 @@
 import './style.css';
+import { cycles } from './cycles.js';
 
 // Firefox 检测：为 html 添加标识类，供 CSS 针对性处理原生控件差异
 if (typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent)) {
@@ -12,18 +13,6 @@ const RATE_CACHE_HOURS = 12;
 const MANUAL_REFRESH_LIMIT = 2;
 const SHARE_IMAGE_MIME_TYPE = 'image/webp';
 const SHARE_IMAGE_QUALITY = 0.98;
-// 导出图片的最低像素比与目标物理宽度。手机端 CSS 宽度通常仅 ~360px，
-// 若固定 pixelRatio=2 输出仅 ~720px 会发糊。这里按卡片实际 CSS 宽度动态
-// 计算 pixelRatio，保证输出至少 SHARE_IMAGE_MIN_WIDTH 物理像素宽。
-const SHARE_IMAGE_MIN_PIXEL_RATIO = 2;
-const SHARE_IMAGE_MAX_PIXEL_RATIO = 4;
-// 低内存设备（deviceMemory <= 4GB 或窄屏）限制 pixelRatio，避免导出时内存峰值过高造成卡顿
-// 股眼几乎看不出 3x 与 4x 的区别
-const SHARE_IMAGE_LOW_END_MAX_PIXEL_RATIO = 3;
-const SHARE_IMAGE_MIN_WIDTH = 1440;
-let htmlToImageModulePromise = null;
-let generatedImageUrl = '';
-
 const currencySymbols = {
     'USD': '$', 'EUR': '\u20AC', 'GBP': '\u00A3', 'JPY': '\u00A5',
     'CNY': '\u00A5', 'HKD': 'HK$', 'AUD': 'A$', 'SGD': 'S$',
@@ -101,10 +90,15 @@ function setupEventListeners() {
         saveInputsToCookie();
     }));
     
-    els.cycles.forEach(radio => radio.addEventListener('change', () => {
-        calculate();
-        saveInputsToCookie();
-    }));
+    els.cycles.forEach(radio => {
+        const { light, dark } = cycles[radio.value];
+        radio.nextElementSibling.style.setProperty('--cycle-light', light);
+        radio.nextElementSibling.style.setProperty('--cycle-dark', dark);
+        radio.addEventListener('change', () => {
+            calculate();
+            saveInputsToCookie();
+        });
+    });
 
     els.currency.addEventListener('change', () => {
         updateCurrencySymbol();
@@ -353,33 +347,6 @@ function getCookie(name) {
     return "";
 }
 
-async function getHtmlToImage() {
-    if (!htmlToImageModulePromise) {
-        htmlToImageModulePromise = import('html-to-image');
-    }
-
-    return htmlToImageModulePromise;
-}
-
-function canvasToBlob(canvas, type, quality) {
-    return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => {
-            if (blob) {
-                resolve(blob);
-            } else {
-                reject(new Error(`Canvas export failed: ${type}`));
-            }
-        }, type, quality);
-    });
-}
-
-function resetGeneratedImage() {
-    if (generatedImageUrl) {
-        URL.revokeObjectURL(generatedImageUrl);
-    }
-    generatedImageUrl = '';
-}
-
 function formatDateForDisplay(value) {
     return value ? value.replace(/-/g, '/') : '--/--/--';
 }
@@ -389,163 +356,6 @@ function syncDateDisplay(input) {
     const display = wrapper && wrapper.querySelector('.date-display-value');
     if (!display) return;
     display.textContent = formatDateForDisplay(input.value);
-}
-
-function prepareDateInputsForExport(node) {
-    const restoreTasks = [];
-    const inputs = node.querySelectorAll('input[type="date"]');
-
-    inputs.forEach((input) => {
-        const wrapper = input.parentElement;
-        if (!wrapper) return;
-        const display = wrapper.querySelector('.date-display-value') || document.createElement('span');
-        const hadDisplay = wrapper.contains(display);
-        if (!hadDisplay) {
-            display.className = 'date-display-value text-xs md:text-sm font-medium tabular-nums';
-            wrapper.insertBefore(display, input.nextSibling);
-        }
-        display.classList.add('date-display-export');
-        display.textContent = formatDateForDisplay(input.value);
-        // visibility:hidden 而非 display:none：保留 input 在文档流中的占位高度，
-        // 避免 wrapper 塌陷导致 position:absolute 的 display 层变为 0px 高度。
-        input.style.visibility = 'hidden';
-
-        restoreTasks.push(() => {
-            input.style.visibility = '';
-            display.classList.remove('date-display-export');
-            if (!hadDisplay) display.remove();
-        });
-    });
-
-    return () => {
-        restoreTasks.reverse().forEach((restore) => restore());
-    };
-}
-
-/*
- * html-to-image 序列化时无法可靠保留 -webkit-/-moz-appearance 这类伪元素相关样式，
- * Firefox 截图里 number input 会重新出现上下调节按钮。导出前用 div 替换，导出后还原。
- */
-function prepareNumberInputsForExport(node) {
-    const restoreTasks = [];
-    const inputs = node.querySelectorAll('input[type="number"]');
-
-    inputs.forEach((input) => {
-        const display = document.createElement('div');
-        display.className = input.className;
-        const cs = window.getComputedStyle(input);
-        // 保留输入框的对齐方式（部分 number 框是居中显示的）
-        display.style.display = 'flex';
-        display.style.alignItems = 'center';
-        display.style.justifyContent = cs.textAlign === 'center'
-            ? 'center'
-            : (cs.textAlign === 'right' ? 'flex-end' : 'flex-start');
-        // 保留动态计算的左内边距，防止多字符货币符号（如 NT$）在截图时与数值重叠
-        display.style.paddingLeft = cs.paddingLeft;
-        display.textContent = input.value || input.placeholder || '';
-        input.style.display = 'none';
-        input.parentElement && input.parentElement.insertBefore(display, input);
-
-        restoreTasks.push(() => {
-            input.style.display = '';
-            display.remove();
-        });
-    });
-
-    return () => {
-        restoreTasks.reverse().forEach((restore) => restore());
-    };
-}
-
-/*
- * 用 Canvas 预生成一张卡片投影 PNG 贴到卡片后：html-to-image 渲染的是同一张
- * 位图，不受 Safari 丢弃 box-shadow / 离屏下 filter 不渲染的影响，保证跨端一致。
- */
-function prepareExportShadow(root, mainCard) {
-    const rootRect = root.getBoundingClientRect();
-    const cardRect = mainCard.getBoundingClientRect();
-    const pad = 24;
-    const width = Math.max(1, Math.ceil(cardRect.width) + pad * 2);
-    const height = Math.max(1, Math.ceil(cardRect.height) + pad * 2);
-    const radius = 22;
-    const isDark = document.documentElement.classList.contains('dark');
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.save();
-    ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.2)';
-    ctx.shadowBlur = 26;
-    ctx.shadowOffsetY = 8;
-    ctx.fillStyle = isDark ? '#18181e' : '#f7f8fa';
-    const x = pad;
-    const y = pad;
-    const rw = cardRect.width;
-    const rh = cardRect.height;
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + rw, y, x + rw, y + rh, radius);
-    ctx.arcTo(x + rw, y + rh, x, y + rh, radius);
-    ctx.arcTo(x, y + rh, x, y, radius);
-    ctx.arcTo(x, y, x + rw, y, radius);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    const url = canvas.toDataURL('image/png');
-    const shadow = document.createElement('div');
-    shadow.className = 'export-card-shadow';
-    shadow.style.left = `${cardRect.left - rootRect.left - pad}px`;
-    shadow.style.top = `${cardRect.top - rootRect.top - pad}px`;
-    shadow.style.width = `${width}px`;
-    shadow.style.height = `${height}px`;
-    shadow.style.backgroundImage = `url(${url})`;
-    root.insertBefore(shadow, mainCard);
-    return () => { shadow.remove(); };
-}
-
-function prepareQuoteSectionForExport(mainCard) {
-    const premium = parseQuoteValue(els.premiumInput.value);
-    const shouldHideQuote = !Number.isFinite(premium) || premium === 0;
-    mainCard.classList.toggle('quote-export-empty', shouldHideQuote);
-
-    return () => {
-        mainCard.classList.remove('quote-export-empty');
-    };
-}
-
-function prepareSelectInputsForExport(node) {
-    const restoreTasks = [];
-    const selects = node.querySelectorAll('select');
-
-    selects.forEach((select) => {
-        const selectedValue = select.value;
-        const selectedIndex = select.selectedIndex;
-        const optionSnapshots = Array.from(select.options).map((option) => ({
-            defaultSelected: option.defaultSelected,
-            hasSelectedAttr: option.hasAttribute('selected')
-        }));
-
-        Array.from(select.options).forEach((option) => {
-            const isCurrent = option.value === select.value;
-            option.defaultSelected = isCurrent;
-            option.toggleAttribute('selected', isCurrent);
-        });
-
-        restoreTasks.push(() => {
-            Array.from(select.options).forEach((option, index) => {
-                const snapshot = optionSnapshots[index];
-                option.defaultSelected = snapshot.defaultSelected;
-                option.toggleAttribute('selected', snapshot.hasSelectedAttr);
-            });
-            select.value = selectedValue;
-            if (select.value !== selectedValue) select.selectedIndex = selectedIndex;
-        });
-    });
-
-    return () => {
-        restoreTasks.reverse().forEach((restore) => restore());
-    };
 }
 
 function saveInputsToCookie() {
@@ -854,7 +664,7 @@ function copyResult() {
     copyTextToClipboard(md, flashCopyButton);
 }
 
-function copyTextToClipboard(text, done) {
+function copyTextToClipboard(text, done, failed = done) {
     const fallbackCopy = () => {
         const textArea = document.createElement("textarea");
         textArea.value = text;
@@ -863,15 +673,17 @@ function copyTextToClipboard(text, done) {
         textArea.style.opacity = '0';
         document.body.appendChild(textArea);
         textArea.select();
-        try { document.execCommand("copy"); } catch (_) {}
+        let copied = false;
+        try { copied = document.execCommand("copy"); } catch (_) {}
         document.body.removeChild(textArea);
+        if (copied) done();
+        else failed();
     };
 
     if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(); done(); });
+        navigator.clipboard.writeText(text).then(done, fallbackCopy);
     } else {
         fallbackCopy();
-        done();
     }
 }
 
@@ -908,18 +720,95 @@ const modal = {
     el: document.getElementById('imageModal'),
     img: document.getElementById('generatedImage'),
     loading: document.getElementById('modalLoading'),
-    actions: document.getElementById('modalActions')
+    actions: document.getElementById('modalActions'),
+    openSvg: document.getElementById('openSvgLink'),
+    link: '',
+    still: null,
 };
 
+function getSvgLink() {
+    const r = els.price.value || '0', fx = els.customRate.value;
+    const s = els.tradeDate.value, e = els.dueDate.value;
+    if (s.length !== 10 || e.length !== 10 || r < 0 || fx <= 0 || !Number.isFinite(r * fx)
+        || !Number.isFinite(remainingValueCNY)) return '';
+    const params = new URLSearchParams({
+        r, c: els.currency.value, t: document.querySelector('[name="cycle"]:checked').value, s, e, fx,
+    });
+    if (document.documentElement.classList.contains('dark')) params.set('theme', 'night');
+    if (Number(els.premiumInput.value)) {
+        params.set('p', els.premiumInput.value);
+        params.set('a', els.salePriceInput.value);
+    }
+    // v 仅随分享图模板变更递增，保持同一张图的缓存有效。
+    return `${location.origin}/card.svg?${params}&v=2`;
+}
+
+function copyShareLink({ currentTarget: button }) {
+    const md = button.id === 'copyMdBtn';
+    const { link, still } = modal;
+    const text = md ? `![🐔 VPS 剩余价值](${link})` : link;
+    const label = button.querySelector('span');
+    copyTextToClipboard(text, () => {
+        if (modal.still !== still) return;
+        label.textContent = '已复制 ✓';
+        if (!md) {
+            modal.openSvg.href = link;
+            return;
+        }
+        clearTimeout(button.timer);
+        button.timer = setTimeout(() => { label.textContent = '复制 MD 格式'; }, 1500);
+    }, () => window.prompt('请手动复制', text));
+}
+
+const svgSource = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+async function downloadWebp({ currentTarget: button }) {
+    const label = button.querySelector('span');
+    button.disabled = true;
+    label.textContent = '生成中…';
+    try {
+        // 直接绘制静止版，避免在进度条刚开始播放时截到 0%。
+        const image = new Image();
+        image.src = svgSource(modal.still());
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth * 2;
+        canvas.height = image.naturalHeight * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        let blob = await new Promise(resolve => canvas.toBlob(resolve, SHARE_IMAGE_MIME_TYPE, SHARE_IMAGE_QUALITY));
+        // 部分 WebKit 版本会回退到 PNG，仅这时加载 WebP 编码器。
+        if (blob?.type !== SHARE_IMAGE_MIME_TYPE) {
+            const { encode } = await import('@stacksjs/ts-webp');
+            const { width, height } = canvas;
+            const data = new Uint8Array(ctx.getImageData(0, 0, width, height).data.buffer);
+            blob = new Blob([encode({ width, height, data }, { lossless: true })], { type: SHARE_IMAGE_MIME_TYPE });
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'VPS-剩余价值.webp';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        label.textContent = '下载 WebP';
+    } catch (error) {
+        console.error(error);
+        label.textContent = '重试下载';
+    } finally {
+        button.disabled = false;
+    }
+}
+
 function closeImageModal() {
+    modal.link = '';
+    modal.still = null;
     modal.el.classList.remove('opacity-100');
-    setTimeout(() => {
+    clearTimeout(modal.closeTimer);
+    modal.closeTimer = setTimeout(() => {
         modal.el.classList.add('hidden');
         modal.img.classList.add('hidden');
         modal.actions.classList.add('hidden');
         modal.loading.classList.remove('hidden');
-        modal.img.src = '';
-        resetGeneratedImage();
+        modal.img.removeAttribute('src');
     }, 300);
 }
 
@@ -929,78 +818,33 @@ modal.el.addEventListener('click', (e) => {
 });
 
 async function generateImage() {
-    console.log('generateImage called');
-    
-    // Show modal immediately to indicate processing
+    const link = getSvgLink();
+    if (!link) return showToast('请检查金额、汇率和日期');
+    clearTimeout(modal.closeTimer);
+    modal.link = link;
+    modal.openSvg.removeAttribute('href');
+    document.querySelector('#copySvgBtn span').textContent = '复制 SVG 链接';
     modal.el.classList.remove('hidden');
-    // Force reflow
     void modal.el.offsetWidth;
     modal.el.classList.add('opacity-100');
-    
-    // Use setTimeout to allow UI to update before heavy lifting
-    setTimeout(async () => {
-        const node = document.getElementById('captureRoot');
-        const mainCard = document.getElementById('mainCard');
-        node.classList.add('exporting');
-        mainCard.classList.add('exporting');
-        const restoreQuoteSection = prepareQuoteSectionForExport(mainCard);
-        const restoreDateInputs = prepareDateInputsForExport(mainCard);
-        const restoreNumberInputs = prepareNumberInputsForExport(mainCard);
-        const restoreSelectInputs = prepareSelectInputsForExport(mainCard);
-        const restoreExportShadow = prepareExportShadow(node, mainCard);
-
-        try {
-            const htmlToImage = await getHtmlToImage();
-            const rect = node.getBoundingClientRect();
-            const cssWidth = Math.max(1, Math.ceil(rect.width));
-            const widthBasedRatio = SHARE_IMAGE_MIN_WIDTH / cssWidth;
-            const isLowEndDevice = (typeof navigator !== 'undefined'
-                && typeof navigator.deviceMemory === 'number'
-                && navigator.deviceMemory > 0
-                && navigator.deviceMemory <= 4)
-                || (typeof window !== 'undefined' && window.innerWidth < 400);
-            const maxRatio = isLowEndDevice
-                ? SHARE_IMAGE_LOW_END_MAX_PIXEL_RATIO
-                : SHARE_IMAGE_MAX_PIXEL_RATIO;
-            // WebKit/Safari 对非整数 pixelRatio 的 box-shadow 与网格平铺渲染不准确，
-            // 会导致导出样式与 Chromium 不一致；这里向上取整为整数，保证跨浏览器一致。
-            const rawRatio = Math.max(SHARE_IMAGE_MIN_PIXEL_RATIO, widthBasedRatio);
-            const pixelRatio = Math.min(maxRatio, Math.ceil(rawRatio));
-            const canvas = await htmlToImage.toCanvas(node, {
-                width: Math.ceil(rect.width),
-                height: Math.ceil(rect.height),
-                pixelRatio,
-                filter: (element) => {
-                    if (!element || !element.id) return true;
-                    return !['themeToggle', 'btnContainer', 'footerWrap'].includes(element.id);
-                },
-                style: {
-                    transform: 'scale(1)',
-                }
-            });
-            const blob = await canvasToBlob(canvas, SHARE_IMAGE_MIME_TYPE, SHARE_IMAGE_QUALITY);
-            resetGeneratedImage();
-            generatedImageUrl = URL.createObjectURL(blob);
-
-            console.log('Image generated successfully');
-            modal.loading.classList.add('hidden');
-            modal.img.src = generatedImageUrl;
-            modal.img.classList.remove('hidden');
-            modal.actions.classList.remove('hidden');
-        } catch (e) {
-            console.error('Synchronous error during image generation:', e);
-            closeImageModal();
-            showToast('生成出错');
-        } finally {
-            restoreSelectInputs();
-            restoreNumberInputs();
-            restoreDateInputs();
-            restoreQuoteSection();
-            restoreExportShadow();
-            mainCard.classList.remove('exporting');
-            node.classList.remove('exporting');
-        }
-    }, 100);
+    try {
+        const { readCardParams, renderCard } = await import('./card.js');
+        if (modal.link !== link) return;
+        const card = readCardParams(new URL(link).searchParams);
+        if (!card) throw new Error('无效的分享参数');
+        modal.img.src = svgSource(renderCard(card));
+        await modal.img.decode();
+        if (modal.link !== link) return;
+        modal.still = () => renderCard(card, false);
+        modal.loading.classList.add('hidden');
+        modal.img.classList.remove('hidden');
+        modal.actions.classList.remove('hidden');
+    } catch (error) {
+        if (modal.link !== link) return;
+        console.error(error);
+        closeImageModal();
+        showToast('图片生成失败，请检查输入');
+    }
 }
 
 // 用 addEventListener 绑定（替代 inline onclick），保持 HTML 与逻辑解耦
@@ -1008,23 +852,14 @@ function bindActionButtons() {
     const map = [
         ['copyBtn', copyResult],
         ['imgBtn', generateImage],
+        ['copyMdBtn', copyShareLink],
+        ['copySvgBtn', copyShareLink],
+        ['downloadWebpBtn', downloadWebp],
         ['closeImageModalBtn', closeImageModal],
     ];
     for (const [id, fn] of map) {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', fn);
-    }
-
-    // 鼠标悬停 / 键盘聚焦时预热 html-to-image，点击瞬间减少等待。仅触发一次。
-    const imgBtn = document.getElementById('imgBtn');
-    if (imgBtn) {
-        const prefetch = () => {
-            imgBtn.removeEventListener('pointerenter', prefetch);
-            imgBtn.removeEventListener('focus', prefetch);
-            try { getHtmlToImage(); } catch (_) {}
-        };
-        imgBtn.addEventListener('pointerenter', prefetch, { once: true });
-        imgBtn.addEventListener('focus', prefetch, { once: true });
     }
 }
 

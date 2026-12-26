@@ -389,33 +389,21 @@ html.dark .metal-card-top-line::after {
     box-sizing: border-box;
 }
 
+.cycle-radio + div:hover,
 .cycle-radio:checked + div {
-    color: #f59e0b;
-    font-weight: 700;
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 1px #f59e0b;
+    color: var(--cycle-light);
 }
 
+.cycle-radio:checked + div {
+    font-weight: 700;
+    border-color: currentColor;
+    border-color: color-mix(in srgb, currentColor 55%, transparent);
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+html.dark .cycle-radio + div:hover,
 html.dark .cycle-radio:checked + div {
-    background-color: rgba(245, 158, 11, 0.14);
-    color: #fbbf24;
-    font-weight: 700;
-    border-color: rgba(251, 191, 36, 0.45);
-    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45);
-}
-
-/*
- * 导出态：html-to-image 在 WebKit 下会把外扩 box-shadow 放大成粗描边，
- * 所以导出时改用稳定渲染的 border，视觉厚度与编辑态（1px 边框 + 1px 外扩）一致。
- */
-#mainCard.exporting .cycle-radio:checked + div {
-    border-width: 2px;
-    box-shadow: none;
-}
-
-/* 导出态禁用周期按钮过渡，避免 html-to-image 截到切换动画中的中间值 */
-#mainCard.exporting .cycle-option {
-    transition: none !important;
+    color: var(--cycle-dark);
 }
 
 /* Value Glow Effect */
@@ -557,8 +545,7 @@ input[type="number"] {
 .is-firefox .date-input-wrapper {
     cursor: pointer;
 }
-.is-firefox .date-display-value,
-.date-display-value.date-display-export {
+.is-firefox .date-display-value {
     display: flex;
     position: absolute;
     top: 0;
@@ -579,8 +566,7 @@ input[type="number"] {
     padding: 0.625rem 2.5rem 0.625rem 0.75rem;
     color: #1e293b;
 }
-html.dark.is-firefox .date-display-value,
-html.dark .date-display-value.date-display-export {
+html.dark.is-firefox .date-display-value {
     background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.12);
     color: #d4d4d8;
@@ -628,19 +614,6 @@ html.dark .date-display-value.date-display-export {
     }
 }
 
-/*
- * 导出专用：html-to-image 序列化会丢失原生日历图标的透明样式，
- * 覆盖层必须不透明：Firefox 下半透明会透出原生日历控件残影，导致日期重叠。
- * 这里用预合成色贴近编辑态玻璃底，深色则与编辑态的 #1d1d22 保持一致。
- */
-.date-display-value.date-display-export {
-    background-color: #f9fafb;
-}
-
-html.dark .date-display-value.date-display-export {
-    background-color: #1d1d22;
-    border-color: #3f3f46;
-}
 .is-firefox .group:focus-within .date-display-value {
     border-color: #f59e0b;
 }
@@ -650,7 +623,7 @@ html.dark.is-firefox .group:focus-within .date-display-value {
 .is-firefox .date-input-ff-mask {
     display: none;
 }
-/* 图标始终在 display 层（z-index:1）上方，覆盖 Firefox 和 Chrome 导出两种场景 */
+/* 图标始终在 display 层（z-index:1）上方 */
 .date-input-wrapper .date-input-icon {
     z-index: 2;
 }
@@ -659,8 +632,7 @@ html.dark.is-firefox .group:focus-within .date-display-value {
 }
 
 @media (min-width: 768px) {
-    .is-firefox .date-display-value,
-    .date-display-value.date-display-export {
+    .is-firefox .date-display-value {
         padding-left: 1.25rem;
         padding-right: 3rem;
     }
@@ -724,146 +696,37 @@ html.dark .date-native-input {
     text-align: left;
 }
 
-/*
- * 生成图片导出：html-to-image 不支持 backdrop-filter，
- * 导出时关闭模糊并使用与页面一致的渐变底（无斑点），玻璃面板以半透明叠加呈现。
- */
-#captureRoot.exporting {
-    padding: 16px 12px 12px;
-    background-color: #f5f5f7;
-    background-image:
-        radial-gradient(ellipse 110% 85% at 50% 22%, transparent 32%, rgba(245, 245, 247, 0.92) 88%),
-        radial-gradient(52rem 26rem at 50% -12%, rgba(255, 255, 255, 0.7), transparent 62%),
-        linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
-        linear-gradient(180deg, #fafafb 0%, #f0f0f4 100%);
-    background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px, 100% 100%;
-    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
-    background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
-}
-html.dark #captureRoot.exporting {
-    background-color: #0d0d10;
-    background-image:
-        radial-gradient(ellipse 110% 85% at 50% 22%, transparent 32%, rgba(13, 13, 16, 0.92) 88%),
-        radial-gradient(52rem 26rem at 50% -12%, rgba(255, 255, 255, 0.045), transparent 62%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(180deg, #141418 0%, #0b0b0e 100%);
-    background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px, 100% 100%;
-    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
-    background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
+/* 分享图片操作 */
+.share-action {
+    @apply flex items-center justify-center whitespace-nowrap gap-1.5 rounded-lg px-1 py-2.5 text-xs font-semibold transition-colors min-[440px]:text-[13px] sm:text-sm;
+    @apply bg-white/10 text-white ring-1 ring-inset ring-white/15 hover:bg-white/20 disabled:opacity-70;
 }
 
-/*
- * Firefox（Gecko）下 html-to-image 序列化多层 linear-gradient 平铺背景会错位，
- * 这里用单张 SVG 网格替代；Safari/Chrome 走上面的 linear-gradient（与编辑态一致）。
- */
-@supports (-moz-appearance: none) {
-    #captureRoot.exporting {
-        background-image:
-            radial-gradient(ellipse 110% 85% at 50% 22%, transparent 32%, rgba(245, 245, 247, 0.92) 88%),
-            radial-gradient(52rem 26rem at 50% -12%, rgba(255, 255, 255, 0.7), transparent 62%),
-            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M24 0H0V24' fill='none' stroke='rgba(15,23,42,.05)' stroke-width='1'/%3E%3C/svg%3E"),
-            linear-gradient(180deg, #fafafb 0%, #f0f0f4 100%);
-        background-size: 100% 100%, 100% 100%, 24px 24px, 100% 100%;
-        background-position: 0 0, 0 0, 0 0, 0 0;
-        background-repeat: no-repeat, no-repeat, repeat, no-repeat;
-    }
-    html.dark #captureRoot.exporting {
-        background-image:
-            radial-gradient(ellipse 110% 85% at 50% 22%, transparent 32%, rgba(13, 13, 16, 0.92) 88%),
-            radial-gradient(52rem 26rem at 50% -12%, rgba(255, 255, 255, 0.045), transparent 62%),
-            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M24 0H0V24' fill='none' stroke='rgba(255,255,255,.05)' stroke-width='1'/%3E%3C/svg%3E"),
-            linear-gradient(180deg, #141418 0%, #0b0b0e 100%);
-        background-size: 100% 100%, 100% 100%, 24px 24px, 100% 100%;
-        background-position: 0 0, 0 0, 0 0, 0 0;
-        background-repeat: no-repeat, no-repeat, repeat, no-repeat;
-    }
+.share-action svg {
+    @apply hidden h-4 w-4 text-amber-300 min-[440px]:block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-#mainCard.exporting {
-    transition: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+#copySvgBtn:has(+ [href]) {
+    padding-right: 40%;
 }
 
-/*
- * 导出阴影：html-to-image 在 WebKit/Safari 下会丢弃 box-shadow，filter 也可能
- * 因克隆节点离屏而不渲染。因此用 JS 预生成一张投影 PNG 贴到卡片后，位图在
- * 所有浏览器都会渲染同一张，保证跨端一致。编辑态 box-shadow 必须清空，避免
- * Chromium 叠加出双重阴影。
- */
-html:not(.dark) #mainCard.exporting,
-html.dark #mainCard.exporting {
-    box-shadow: none;
-    position: relative;
-    z-index: 1;
-}
-.export-card-shadow {
-    position: absolute;
-    z-index: 0;
-    pointer-events: none;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 100% 100%;
-}
-
-/*
- * 导出纯色化：html-to-image 不支持 backdrop-filter，半透明玻璃层
- * 会让网格底纹直接透过卡片显脏（浅色左侧 / 深色右侧尤其明显）。
- * 导出时卡片与左右分区全部换成预合成纯色，分区间不再使用 1px 描边
- * （序列化后 overflow 圆角裁剪不可靠，边线会戳出卡片圆角），边界由色差呈现。
- */
-html:not(.dark) #mainCard.exporting {
-    background-color: #f7f8fa;
-}
-
-html:not(.dark) #mainCard.exporting > section:first-of-type {
-    background-color: #eff1f4;
-    border-color: transparent;
-}
-
-html:not(.dark) #mainCard.exporting #resultCard {
-    background-color: #fcfcfe;
-}
-
-html.dark #mainCard.exporting {
-    background-color: #18181e;
-}
-
-html.dark #mainCard.exporting > section:first-of-type {
-    background-color: #1d1d24;
-    border-color: transparent;
-}
-
-html.dark #mainCard.exporting #resultCard {
-    background-color: #242429;
-}
-@media (min-width: 768px) {
-    #captureRoot.exporting {
-        padding: 30px 24px 24px;
-    }
-}
-#mainCard.exporting #resultCard {
-    padding-top: 12px;
-}
-#mainCard.exporting #btnContainer,
-#captureRoot.exporting #footerWrap {
+#copySvgBtn:has(+ [href]) svg,
+#openSvgLink:not([href]) {
     display: none;
 }
 
-#mainCard.exporting.quote-export-empty #resultCard .quote-divider,
-#mainCard.exporting.quote-export-empty #resultCard .quote-panel {
-    display: none;
+#openSvgLink {
+    @apply absolute inset-y-0 right-0 flex w-2/5 items-center justify-center rounded-r-lg text-xs font-semibold text-amber-300 hover:bg-white/10 min-[440px]:text-[13px] sm:text-sm;
 }
 
-/*
- * 生成图片时报价区（溢价/售价）沿用编辑态样式：
- * 保持带边框的两列输入框，仅仅把框内数值设为左对齐。
- * 不再重绘成大数字/徽章样式，与线上版本保持一致。
- */
-#mainCard.exporting .quote-input {
-    text-align: left;
+#openSvgLink::before {
+    @apply absolute left-0 h-4 border-l border-white/20;
+    content: '';
 }
 
 @media (min-width: 768px) {
@@ -947,14 +810,6 @@ html.dark #mainCard.exporting #resultCard {
 
     #resultCard .quote-panel {
         margin-bottom: 0.625rem;
-    }
-
-    #mainCard.exporting #resultCard {
-        padding-bottom: 12px;
-    }
-
-    #mainCard.exporting.quote-export-empty #resultCard .result-days-panel {
-        margin-bottom: 0.875rem;
     }
 
     #resultCard .result-summary {

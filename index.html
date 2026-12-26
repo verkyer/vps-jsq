@@ -97,7 +97,7 @@
         <div id="mainCard" class="relative rounded-xl overflow-hidden flex flex-col md:flex-row transition-all duration-300 shadow-xl dark:shadow-none metal-card-border metal-card-top-line bg-white dark:bg-[#26262b] border border-slate-200 dark:border-zinc-700">
             
             <!-- 左侧：输入区域，移动端 padding 改为 p-3 (12px) -->
-            <section class="w-full md:w-[58%] p-3 md:p-8 border-b md:border-b-0 md:border-r border-slate-200 dark:border-zinc-700/50 bg-slate-50 dark:bg-[#26262b] transition-colors">
+            <section class="w-full md:w-[57%] p-3 md:p-8 md:pr-6 border-b md:border-b-0 md:border-r border-slate-200 dark:border-zinc-700/50 bg-slate-50 dark:bg-[#26262b] transition-colors">
                 <form id="calcForm" class="space-y-3 md:space-y-6">
                     
                     <div class="flex flex-row gap-3 md:gap-6">
@@ -216,7 +216,10 @@
                                 </svg>
                                 CNY 汇率
                             </label>
-                            <input type="number" id="customRate" step="0.0001" class="w-16 md:w-20 lg:w-24 text-sm md:text-base font-bold tabular-nums text-center border-b outline-none py-1 transition-colors bg-transparent border-slate-400 text-amber-600 focus:border-amber-500 dark:border-zinc-600 dark:text-amber-500 dark:focus:border-amber-500 shrink-0" placeholder="0.00">
+                            <div class="relative shrink-0">
+                                <span aria-hidden="true" class="absolute left-1 top-1/2 -translate-y-1/2 text-sm md:text-base font-normal text-slate-400 dark:text-zinc-500 pointer-events-none select-none">¥</span>
+                                <input type="number" id="customRate" step="0.0001" class="w-24 md:w-28 pl-4 md:pl-[18px] text-sm md:text-base font-bold tabular-nums border-b outline-none py-1 transition-colors bg-transparent border-slate-400 text-amber-600 focus:border-amber-500 dark:border-zinc-600 dark:text-amber-500 dark:focus:border-amber-500" placeholder="0.00">
+                            </div>
                         </div>
                         
                         <div class="flex items-center gap-2 md:gap-2.5 relative shrink-0">
@@ -236,7 +239,7 @@
             </section>
 
             <!-- 右侧：结果展示，移动端 padding 改为 p-3 (12px) -->
-            <section id="resultCard" class="w-full md:w-[42%] bg-white dark:bg-[#1d1d22] p-3 md:p-8 flex flex-col relative transition-colors duration-300">
+            <section id="resultCard" class="w-full md:w-[43%] bg-white dark:bg-[#1d1d22] p-3 md:p-8 flex flex-col relative transition-colors duration-300">
                 <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-slate-100/50 dark:from-zinc-800/20 via-transparent to-transparent opacity-50 pointer-events-none transition-colors"></div>
 
                 <!-- 增加 px-1 (4px) 左右间隙 -->
@@ -246,7 +249,7 @@
                             <svg class="field-icon icon-value w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M3 3h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm10 10v-1h3v-2h-2.586l2.122-2.121-1.415-1.415L12 8.586 9.879 6.464 8.464 7.88 10.586 10H8v2h3v1H8v2h3v2h2v-2h3v-2h-3z"/>
                             </svg>
-                            剩余价值 (RMB)
+                            剩余价值
                         </h2>
                         <div class="result-amount-row flex min-w-0 items-baseline justify-end gap-0.5 md:gap-1">
                             <span class="text-2xl md:text-3xl text-slate-500 dark:text-zinc-600 font-light transition-colors">¥</span>
@@ -331,7 +334,7 @@
         </div>
 
         <div id="footerWrap" class="mt-2 text-center">
-            <span class="text-[10px] md:text-[13px] text-slate-400 dark:text-zinc-600 font-medium tabular-nums transition-colors"><a href="https://github.com/verkyer/vps-jsq" target="_blank" class="hover:text-amber-500 transition-colors">VPS-JSQ</a> v1.4.3 / <a href="https://www.xiaoge.org/" target="_blank" class="hover:text-amber-500 transition-colors">@XiaoGe</a>.</span>
+            <span class="text-[10px] md:text-[13px] text-slate-400 dark:text-zinc-600 font-medium tabular-nums transition-colors"><a href="https://github.com/verkyer/vps-jsq" target="_blank" class="hover:text-amber-500 transition-colors">VPS-JSQ</a> v1.5.0 / <a href="https://www.xiaoge.org/" target="_blank" class="hover:text-amber-500 transition-colors">@XiaoGe</a>.</span>
         </div>
 
     </main>
@@ -349,14 +352,24 @@
                 <span class="text-sm font-medium">生成中...</span>
             </div>
 
-            <img id="generatedImage" class="w-full h-auto rounded-xl shadow-2xl hidden" alt="Result Preview">
-            
-            <div id="modalActions" class="mt-6 flex items-center justify-center hidden">
-                <p class="text-white/60 text-xs md:text-sm font-medium flex items-center">
-                    <!-- Info Icon -->
-                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    长按或右键保存 WebP
-                </p>
+            <img id="generatedImage" class="max-w-full max-h-[calc(100dvh-12rem)] rounded-xl shadow-2xl hidden" alt="VPS 剩余价值分享卡片">
+
+            <div id="modalActions" class="mt-4 grid w-full max-w-md grid-cols-3 gap-1.5 sm:gap-3 hidden">
+                <button type="button" id="copyMdBtn" class="share-action">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg>
+                    <span aria-live="polite">复制 MD 格式</span>
+                </button>
+                <div class="relative">
+                    <button type="button" id="copySvgBtn" class="share-action w-full" aria-label="复制 SVG 链接">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+                        <span aria-live="polite">复制 SVG 链接</span>
+                    </button>
+                    <a id="openSvgLink" target="_blank" rel="noopener noreferrer" aria-label="在新窗口打开 SVG 链接">打开</a>
+                </div>
+                <button type="button" id="downloadWebpBtn" class="share-action">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+                    <span aria-live="polite">下载 WebP</span>
+                </button>
             </div>
         </div>
     </div>
