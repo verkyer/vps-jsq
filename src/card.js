@@ -142,7 +142,7 @@ export function renderCard({ price, rate, cycle, currency, start, end, dark, day
     <rect width="704" height="380" fill="url(#paper)"/>
     <rect width="704" height="380" fill="url(#grid)"/>
     <text x="28" y="44" font-size="27" font-weight="700" fill="${dark ? '#a1a1aa' : '#475569'}">🐔 VPS 剩余价值</text>
-    <text class="credit" x="676" y="40" text-anchor="end" font-size="9" font-weight="400" fill="${dark ? '#52525b' : '#94a3b8'}"><a href="https://github.com/verkyer/vps-jsq" target="_blank" rel="noopener noreferrer">VPS-JSQ</a> v1.5.0</text>
+    <text class="credit" x="676" y="40" text-anchor="end" font-size="9" font-weight="400" fill="${dark ? '#52525b' : '#94a3b8'}"><a href="https://github.com/verkyer/vps-jsq" target="_blank" rel="noopener noreferrer">VPS-JSQ</a> v1.5.0a</text>
     <rect x="20" y="64" width="664" height="296" rx="20" fill="${dark ? '#242429' : '#fcfcfe'}" filter="url(#shadow)"/>
     <g clip-path="url(#card)">
         <rect x="20" y="64" width="284" height="296" fill="${panel}"/>

@@ -24,14 +24,14 @@
 下面是 Markdown 示例。实际分享时，请从公网可访问的计算器页面复制，链接会自动使用当前站点的域名。
 
 ```md
-![🐔 VPS 剩余价值](https://example.com/card.svg?r=55&c=USD&t=365&s=2026-12-25&e=2027-12-25&fx=6.6887&v=2)
+![🐔 VPS 剩余价值](https://example.com/card.svg?r=55&c=USD&t=365&s=2026-12-25&e=2027-12-25&fx=6.6887&v=3)
 ```
 
 **链接中的金额、日期和汇率等参数公开可见。** 卡片按这些固定参数计算，结果不会随时间或实时汇率变化。更新报价时，请重新生成图片并替换原链接。
 
 ## 🚀 部署
 
-1Panel / Node.js、EdgeOne Pages 和 Cloudflare Workers 均支持 `/card.svg`。成功生成的 SVG 允许缓存一年，链接中的 `v=2` 仅用于区分分享图模板版本。配置反向代理或 CDN 时，请保留全部查询参数，并将它们计入缓存键。
+1Panel / Node.js、EdgeOne Pages 和 Cloudflare Workers 均支持 `/card.svg`。成功生成的 SVG 允许缓存一年，链接中的 `v=3` 仅用于区分分享图模板版本。配置反向代理或 CDN 时，请保留全部查询参数，并将它们计入缓存键。
 
 ### 1Panel / Node.js
 

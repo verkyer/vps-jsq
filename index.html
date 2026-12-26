@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VPS 剩余价值</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='26' text-anchor='middle' font-size='26'%3E🐔%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://open.er-api.com" crossorigin>
     <link rel="dns-prefetch" href="https://open.er-api.com">
     <script>
@@ -16,65 +17,33 @@
                 document.documentElement.classList.add('dark');
             }
         })();
+        window.addEventListener('load', () => {
+            const loader = document.getElementById('appLoader');
+            if (loader) loader.textContent = '计算器加载失败，请刷新重试';
+        });
     </script>
     <style>
-        .app-loader {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: grid;
-            place-items: center;
-            background: #f5f5f7;
-            transition: opacity 120ms ease, visibility 120ms ease;
+        #appLoader {
+            animation: show-loader 120ms 300ms backwards;
         }
 
-        html.dark .app-loader {
-            background: #0d0d10;
-        }
-
-        .app-loader.is-hidden {
-            visibility: hidden;
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .app-loader__dot {
-            width: 18px;
-            height: 18px;
-            border: 2px solid rgba(100, 116, 139, 0.2);
-            border-top-color: #f59e0b;
-            border-radius: 9999px;
-            animation: app-loader-spin 650ms linear infinite;
-        }
-
-        html.dark .app-loader__dot {
-            border-color: rgba(212, 212, 216, 0.16);
-            border-top-color: #fbbf24;
-        }
-
-        @keyframes app-loader-spin {
-            to { transform: rotate(360deg); }
+        @keyframes show-loader {
+            from { opacity: 0; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .app-loader {
-                transition: none;
-            }
-
-            .app-loader__dot {
-                animation: none;
-            }
+            #appLoader { animation-duration: 0s; }
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start md:justify-center px-3 pb-3 pt-10 md:px-4 md:pb-4 md:pt-4 text-slate-800 dark:text-zinc-300">
 
-    <div id="appLoader" class="app-loader" role="status" aria-label="页面加载中">
-        <span class="app-loader__dot" aria-hidden="true"></span>
+    <div id="appLoader" role="status" class="fixed top-2 flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
+        <span aria-hidden="true" class="w-3 h-3 rounded-full border-2 border-amber-500 border-t-transparent motion-safe:animate-spin"></span>
+        正在加载计算器…
     </div>
 
-    <main id="captureRoot" class="w-full max-w-4xl relative">
-        
+    <main id="captureRoot" class="w-full max-w-4xl relative" inert>
         <div class="flex items-end justify-between mb-3 md:mb-4 px-1 md:px-2">
             <div class="flex items-center gap-3">
                 <h1 class="text-xl md:text-3xl font-bold text-slate-600 dark:text-zinc-400 uppercase tracking-normal transition-colors flex items-center leading-none">
@@ -334,7 +303,7 @@
         </div>
 
         <div id="footerWrap" class="mt-2 text-center">
-            <span class="text-[10px] md:text-[13px] text-slate-400 dark:text-zinc-600 font-medium tabular-nums transition-colors"><a href="https://github.com/verkyer/vps-jsq" target="_blank" class="hover:text-amber-500 transition-colors">VPS-JSQ</a> v1.5.0 / <a href="https://www.xiaoge.org/" target="_blank" class="hover:text-amber-500 transition-colors">@XiaoGe</a>.</span>
+            <span class="text-[10px] md:text-[13px] text-slate-400 dark:text-zinc-600 font-medium tabular-nums transition-colors"><a href="https://github.com/verkyer/vps-jsq" target="_blank" class="hover:text-amber-500 transition-colors">VPS-JSQ</a> v1.5.0a / <a href="https://www.xiaoge.org/" target="_blank" class="hover:text-amber-500 transition-colors">@XiaoGe</a>.</span>
         </div>
 
     </main>

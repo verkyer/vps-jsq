@@ -50,30 +50,18 @@ let remainingValueCNY = 0;
 let quoteLastEdited = 'premium';
 
 window.addEventListener('DOMContentLoaded', () => {
-    try {
-        initTheme();
-        loadInputsFromCookie(); 
-        initQuoteFields();
-        initDates(); 
-        syncDateDisplay(els.dueDate);
-        syncDateDisplay(els.tradeDate);
-        initRates(); 
-        setupEventListeners();
-        calculate(); 
-    } finally {
-        hideAppLoader();
-    }
+    initTheme();
+    loadInputsFromCookie();
+    initQuoteFields();
+    initDates();
+    syncDateDisplay(els.dueDate);
+    syncDateDisplay(els.tradeDate);
+    initRates();
+    setupEventListeners();
+    calculate();
+    document.getElementById('captureRoot').removeAttribute('inert');
+    document.getElementById('appLoader').remove();
 });
-
-function hideAppLoader() {
-    const loader = document.getElementById('appLoader');
-    if (!loader) return;
-
-    requestAnimationFrame(() => {
-        loader.classList.add('is-hidden');
-        window.setTimeout(() => loader.remove(), 180);
-    });
-}
 
 function setupEventListeners() {
     const debouncedSave = debounce(saveInputsToCookie, 500);
@@ -740,7 +728,7 @@ function getSvgLink() {
         params.set('a', els.salePriceInput.value);
     }
     // v 仅随分享图模板变更递增，保持同一张图的缓存有效。
-    return `${location.origin}/card.svg?${params}&v=2`;
+    return `${location.origin}/card.svg?${params}&v=3`;
 }
 
 function copyShareLink({ currentTarget: button }) {
