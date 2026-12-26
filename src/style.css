@@ -394,7 +394,8 @@ html.dark .metal-card-top-line::after {
     color: var(--cycle-light);
 }
 
-.cycle-radio:checked + div {
+/* 触屏点按后可能保留 :hover，选中态需优先于深色悬停样式。 */
+.cycle-radio:checked + div.cycle-option {
     font-weight: 700;
     border-color: currentColor;
     border-color: color-mix(in srgb, currentColor 55%, transparent);
