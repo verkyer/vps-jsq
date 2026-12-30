@@ -46,6 +46,7 @@ const els = {
 };
 
 let rateLimitTimer = null;
+let rateVersion = 0;
 let remainingValueCNY = 0;
 let quoteLastEdited = 'premium';
 
@@ -65,6 +66,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function setupEventListeners() {
     const debouncedSave = debounce(saveInputsToCookie, 500);
+
+    document.getElementById('resetInputs').addEventListener('click', () => {
+        debouncedSave.cancel();
+        resetInputs();
+    });
 
     [els.price, els.dueDate, els.tradeDate, els.customRate].forEach(el => el.addEventListener('input', () => {
         if (el.type === 'date') syncDateDisplay(el);
@@ -267,10 +273,12 @@ function syncQuoteFields(options = {}) {
 
 function debounce(func, wait) {
     let timeout;
-    return function(...args) {
+    const debounced = function(...args) {
         clearTimeout(timeout);
         timeout = setTimeout(() => func.apply(this, args), wait);
     };
+    debounced.cancel = () => clearTimeout(timeout);
+    return debounced;
 }
 
 function initTheme() {
@@ -346,6 +354,24 @@ function syncDateDisplay(input) {
     display.textContent = formatDateForDisplay(input.value);
 }
 
+function resetInputs() {
+    localStorage.removeItem('vps_inputs');
+    // getCookie 仍兼容旧版记录，防止刷新后又读到重置前的输入。
+    document.cookie = 'vps_inputs=; Max-Age=0; path=/';
+    document.getElementById('calcForm').reset();
+    // 报价区在表单外。
+    els.premiumInput.value = '';
+    els.salePriceInput.value = '';
+    quoteLastEdited = 'premium';
+    [els.price, els.customRate, els.salePriceInput].forEach(validateNumberInput);
+    hideRateLimitTip();
+    initDates();
+    updateCurrencySymbol();
+    initRates();
+    calculate();
+    showToast('已重置输入');
+}
+
 function saveInputsToCookie() {
     const data = {
         price: els.price.value,
@@ -387,6 +413,8 @@ function loadInputsFromCookie() {
 }
 
 async function initRates() {
+    // 切换币种或重置后，忽略此前仍在途的汇率请求。
+    rateVersion++;
     const base = els.currency.value;
     if (base === 'CNY') {
         finishRateUpdate(1, "1.0000");
@@ -441,6 +469,7 @@ async function manualRefreshRate(isUserClick = true) {
 }
 
 async function fetchExchangeRate() {
+    const version = rateVersion;
     const base = els.currency.value;
     els.refreshIcon.classList.add('spin');
     els.apiRateDisplay.textContent = "刷新中";
@@ -448,6 +477,7 @@ async function fetchExchangeRate() {
     try {
         const response = await fetch(API_URL);
         const data = await response.json();
+        if (version !== rateVersion) return;
         
         if (data.result === "success") {
             const baseInCNY = data.rates && data.rates[base];
@@ -457,7 +487,7 @@ async function fetchExchangeRate() {
                 
                 const cacheData = JSON.stringify({ rate: rate, time: Date.now() });
                 setCookie(`vps_rate_${base}`, cacheData, RATE_CACHE_HOURS);
-                saveInputsToCookie();
+                if (localStorage.getItem('vps_inputs')) saveInputsToCookie();
             } else {
                 throw new Error("Invalid rate value");
             }
@@ -465,6 +495,7 @@ async function fetchExchangeRate() {
             throw new Error("API Error");
         }
     } catch (error) {
+        if (version !== rateVersion) return;
         console.error(error);
         els.apiRateDisplay.textContent = "汇率刷新";
         els.refreshIcon.classList.remove('spin');
